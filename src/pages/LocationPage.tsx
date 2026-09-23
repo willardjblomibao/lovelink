@@ -1,4 +1,4 @@
-import { MapPin, Navigation, ExternalLink, RefreshCw } from 'lucide-react';
+import { MapPin, Navigation, ExternalLink, RefreshCw, Radar, Check } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { useCouple } from '@/context/CoupleContext';
@@ -14,11 +14,18 @@ import type { PartnerLocation } from '@/types';
 export default function LocationPage() {
   const { profile } = useAuth();
   const { couple, partner } = useCouple();
-  const { mine, partner: partnerLoc, loading, sharing, error, shareCurrentLocation } = useLocation(
-    couple?.id ?? null,
-    profile?.id ?? null,
-    partner?.id ?? null
-  );
+  const {
+    mine,
+    partner: partnerLoc,
+    loading,
+    sharing,
+    error,
+    autoShare,
+    setAutoShareEnabled,
+    requestSent,
+    requestPartnerLocation,
+    shareCurrentLocation
+  } = useLocation(couple?.id ?? null, profile?.id ?? null, partner?.id ?? null);
 
   const distance =
     mine && partnerLoc ? distanceKm(mine.latitude, mine.longitude, partnerLoc.latitude, partnerLoc.longitude) : null;
@@ -37,10 +44,44 @@ export default function LocationPage() {
           </GlassCard>
         )}
 
-        <Button full onClick={shareCurrentLocation} loading={sharing} icon={<Navigation size={17} />}>
-          Share my current location
-        </Button>
+        <div className="grid grid-cols-2 gap-3">
+          <Button onClick={shareCurrentLocation} loading={sharing} icon={<Navigation size={17} />}>
+            Locate me
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={requestPartnerLocation}
+            disabled={!partner || requestSent}
+            icon={requestSent ? <Check size={17} /> : <Radar size={17} />}
+          >
+            {requestSent ? 'Request sent' : `Locate ${partner ? partner.display_name.split(' ')[0] : 'partner'}`}
+          </Button>
+        </div>
         {error && <p className="text-center text-sm text-rose-700">{error}</p>}
+
+        <GlassCard className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium text-ink dark:text-cream">Keep sharing while app is open</p>
+            <p className="text-xs text-ink-500 dark:text-cream/50">
+              Updates your pin automatically and auto-answers your partner's "Locate" requests. You can turn
+              this off any time — it only runs on your own device, while you're signed in.
+            </p>
+          </div>
+          <button
+            role="switch"
+            aria-checked={autoShare}
+            onClick={() => setAutoShareEnabled(!autoShare)}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
+              autoShare ? 'bg-rose-500' : 'bg-ink-200 dark:bg-white/15'
+            }`}
+          >
+            <span
+              className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-transform ${
+                autoShare ? 'translate-x-6' : 'translate-x-1'
+              }`}
+            />
+          </button>
+        </GlassCard>
 
         {loading ? (
           <div className="flex justify-center pt-10">
@@ -64,8 +105,10 @@ export default function LocationPage() {
         )}
 
         <p className="px-1 text-center text-xs text-ink-500 dark:text-cream/40">
-          Location is only shared when you tap "Share my current location" — LoveLink never
-          tracks you in the background.
+          Your partner can always see your last shared location, even if you're not in the app right now.
+          Turn on auto-share above for it to stay current on its own, or leave it off and share manually
+          whenever you want. Neither of you can see the other's location without that person's own device
+          having shared it at some point — LoveLink can't pull location from a signed-out account.
         </p>
       </div>
     </div>
