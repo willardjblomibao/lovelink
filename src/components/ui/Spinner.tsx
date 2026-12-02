@@ -13,7 +13,7 @@ export function Spinner({ size = 22, className }: { size?: number; className?: s
 
 export function FullScreenLoader() {
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-cream dark:bg-charcoal">
+    <div className="flex h-screen w-full items-center justify-center aurora">
       <div className="flex flex-col items-center gap-3 text-rose-500">
         <Heart size={36} className="animate-heart-pop fill-rose-500" />
         <Spinner />

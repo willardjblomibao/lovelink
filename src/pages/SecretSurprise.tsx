@@ -86,7 +86,7 @@ export default function SecretSurprise() {
   };
 
   return (
-    <div className="min-h-screen bg-cream pb-10 dark:bg-charcoal">
+    <div className="min-h-screen aurora pb-10">
       <Confetti show={!!opened} onDone={() => setOpened(null)} />
       <TopBar
         title="Secret Surprises"

@@ -31,7 +31,7 @@ export default function LocationPage() {
     mine && partnerLoc ? distanceKm(mine.latitude, mine.longitude, partnerLoc.latitude, partnerLoc.longitude) : null;
 
   return (
-    <div className="min-h-screen bg-cream pb-10 dark:bg-charcoal">
+    <div className="min-h-screen aurora pb-10">
       <TopBar title="Find Partner" showBack right={<span />} />
 
       <div className="space-y-4 px-5">

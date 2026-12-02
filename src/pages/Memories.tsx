@@ -80,7 +80,7 @@ export default function Memories() {
   const visible = filter === 'favorites' ? memories.filter((m) => m.is_favorite) : memories;
 
   return (
-    <div className="min-h-screen bg-cream pb-10 dark:bg-charcoal">
+    <div className="min-h-screen aurora pb-10">
       <TopBar
         title="Memory Vault"
         showBack

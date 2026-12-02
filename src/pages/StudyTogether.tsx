@@ -50,7 +50,7 @@ export default function StudyTogether() {
   };
 
   return (
-    <div className="min-h-screen bg-cream pb-10 dark:bg-charcoal">
+    <div className="min-h-screen aurora pb-10">
       <TopBar title="Study Together" showBack right={<span />} />
 
       <div className="space-y-5 px-5">
