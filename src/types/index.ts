@@ -13,6 +13,8 @@ export interface AppUser {
   is_online: boolean;
   last_seen_at: string;
   created_at: string;
+  /** Opted into auto-sharing location while the app is open (migration 0007). */
+  auto_share_location?: boolean;
 }
 
 export interface Couple {
@@ -171,6 +173,17 @@ export interface PartnerLocation {
   accuracy_meters: number | null;
   label: string | null;
   updated_at: string;
+}
+
+/** "Where are you?" sent from one partner to the other (0007, declined_at: 0009). */
+export interface LocationRequest {
+  id: string;
+  couple_id: string;
+  requested_by: string;
+  requested_for: string;
+  created_at: string;
+  fulfilled_at: string | null;
+  declined_at?: string | null;
 }
 
 export const MOOD_META: Record<string, { emoji: string; label: string; support: string }> = {

@@ -22,7 +22,8 @@ as a PWA on both partners' phones.
 2. Open **SQL Editor** and run, in order:
    `0001_init.sql` → `0002_mood_dedupe_and_editing.sql` → `0003_locations.sql` →
    `0004_location_labels.sql` → `0005_custom_moods.sql` → `0006_calls.sql` →
-   `0007_location_requests_and_autoshare.sql` → `0008_chat_media_replies_daily_question.sql`.
+   `0007_location_requests_and_autoshare.sql` → `0008_chat_media_replies_daily_question.sql` →
+   `0009_location_stop_and_decline.sql`.
    The first creates the full schema; the second adds a per-day unique constraint on moods
    (cleaning up any pre-existing duplicates first); the third adds partner location sharing;
    the fourth adds a human-readable place name column; the fifth allows custom mood text/emoji;
@@ -173,6 +174,26 @@ subscriptions scoped per couple, so both phones update within milliseconds of ea
   - This is the one feature in this app I could not end-to-end test on real devices myself
     (no camera/mic in this sandbox) — please test thoroughly on both your phones, especially
     on the exact networks you'll actually use it on.
+
+## What's new — Find Partner
+
+**Run `0009_location_stop_and_decline.sql`** in the SQL Editor (after 0008).
+
+- **One map for both of you**: avatar pins, a precision circle, a line between you, the
+  distance ("11 km apart", or "Together 💞"), and Both / You / Partner focus buttons.
+  Map tiles: © OpenStreetMap contributors, © CARTO (free, no API key, dark mode included).
+- **"Where's …?" with an answer**: after you ask, you see *Asking…*, then *shared* or
+  *not now*. If they haven't opened the app, you're told they'll see it later (30 min).
+- **Answer from any screen**: when your partner asks, a pop-up offers *Share* or *Not now*,
+  wherever you are in the app. Requests sent while the app was closed show up when you open it.
+- **Auto-share works app-wide**: it used to run only while the Find Partner page was open.
+  It now saves only when you've moved or a minute has passed, and looks up the place name
+  only after a real move.
+- **Freshness at a glance**: *Live*, "12m ago", or "Last seen 2d ago", plus how precise the pin is.
+- **Directions** and **Meet halfway** (cafés near the midpoint), opening in Google Maps.
+- **Stop sharing**: remove your pin so your partner no longer sees your last location.
+
+Consent is unchanged: only your own phone can write your location; your partner can only ask.
 
 ## What's new — chats, living Home & Daily Question
 
