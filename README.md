@@ -175,6 +175,25 @@ subscriptions scoped per couple, so both phones update within milliseconds of ea
     (no camera/mic in this sandbox) — please test thoroughly on both your phones, especially
     on the exact networks you'll actually use it on.
 
+## What's new — chat works offline
+
+No database changes needed.
+
+- **Read offline**: your last 200 messages are saved on the phone, so Chats opens and
+  scrolls with no internet (after the app has been opened online once).
+- **Write offline**: messages and photos you send without internet show right away with
+  a clock ("Waiting for internet") and a banner. They're saved on the phone, so they
+  survive closing the app, and they're sent automatically, in order, when you're back
+  online. Each has its own id, so nothing gets posted twice.
+- **Reactions** made offline are sent when you reconnect.
+- If the server refuses a message (not a connection problem), it shows **Not sent ·
+  Retry** with a delete option.
+- The app itself opens offline too (installed app + saved profile), and signing out
+  wipes everything saved on the phone.
+
+Your partner receives the messages once your phone is back online; delivery between
+two phones still needs the internet at some point.
+
 ## What's new — Find Partner
 
 **Run `0009_location_stop_and_decline.sql`** in the SQL Editor (after 0008).

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { motion, AnimatePresence, type PanInfo } from 'framer-motion';
 import { format, isToday, isYesterday, isSameDay, differenceInMinutes } from 'date-fns';
-import { Send, Check, CheckCheck, Phone, Video, ImagePlus, X, Reply, Copy } from 'lucide-react';
+import { Send, Check, CheckCheck, Phone, Video, ImagePlus, X, Reply, Copy, Clock, WifiOff, RotateCw, Trash2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useCouple } from '@/context/CoupleContext';
 import { useNotifications } from '@/context/NotificationContext';
@@ -11,6 +11,7 @@ import { TopBar } from '@/components/ui/TopBar';
 import { Avatar } from '@/components/ui/Avatar';
 import { Spinner } from '@/components/ui/Spinner';
 import { cx, formatTime } from '@/lib/utils';
+import { useOnline } from '@/lib/offline';
 import { triggerHeartBurst } from '@/components/effects/HeartBurst';
 import type { LoveNote } from '@/types';
 
@@ -39,7 +40,8 @@ function snippet(m: LoveNote | undefined) {
 export default function LoveNotes() {
   const { profile } = useAuth();
   const { couple, partner } = useCouple();
-  const { messages, sendMessage, uploadImage, react } = useMessages(couple?.id ?? null, profile?.id ?? null);
+  const { messages, sendMessage, retry, discard, react, queuedCount } = useMessages(couple?.id ?? null, profile?.id ?? null);
+  const online = useOnline();
   const { partnerTyping, setTyping } = useTypingIndicator(couple?.id ?? null, profile?.id ?? null);
   const { clearUnreadChats } = useNotifications();
   const { startCall } = useCall();
@@ -49,7 +51,7 @@ export default function LoveNotes() {
   const [replyTo, setReplyTo] = useState<LoveNote | null>(null);
   const [actionFor, setActionFor] = useState<LoveNote | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  const uploading = false;
   const [copied, setCopied] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -102,25 +104,18 @@ export default function LoveNotes() {
   const handleSendClick = (e: MouseEvent<HTMLButtonElement>) => send(e.currentTarget.getBoundingClientRect());
 
   const handlePhoto = async (file: File) => {
-    setUploading(true);
     setSendError(null);
-    const { url, error } = await uploadImage(file);
-    if (error || !url) {
-      setUploading(false);
-      setSendError(error ?? 'Upload failed.');
-      return;
-    }
-    // Anything typed goes along as the photo's caption.
+    // Anything typed goes along as the photo's caption. The photo is queued
+    // like any message, so it also works offline and uploads once back online.
     const caption = draft;
     const reply = replyTo;
     setDraft('');
     setReplyTo(null);
-    const { error: sendErr } = await sendMessage(caption, { imageUrl: url, replyToId: reply?.id });
-    setUploading(false);
-    if (sendErr) {
+    const { error } = await sendMessage(caption, { imageFile: file, replyToId: reply?.id });
+    if (error) {
       setDraft(caption);
       setReplyTo(reply);
-      setSendError(sendErr);
+      setSendError(error);
     }
   };
 
@@ -132,6 +127,7 @@ export default function LoveNotes() {
 
   // Long-press (or right-click) opens reactions; double-tap toggles ❤️.
   const onPressStart = (m: LoveNote) => (e: PointerEvent<HTMLDivElement>) => {
+    if (m.pending) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     clearTimeout(pressTimer.current);
     pressTimer.current = setTimeout(() => {
@@ -141,6 +137,7 @@ export default function LoveNotes() {
   };
   const onPressEnd = () => clearTimeout(pressTimer.current);
   const onTap = (m: LoveNote) => (e: MouseEvent<HTMLDivElement>) => {
+    if (m.pending) return;
     const now = Date.now();
     if (lastTap.current && lastTap.current.id === m.id && now - lastTap.current.at < 320) {
       const rect = e.currentTarget.getBoundingClientRect();
@@ -169,7 +166,7 @@ export default function LoveNotes() {
     <div className="aurora flex h-screen flex-col">
       <TopBar
         title={partner ? partner.display_name : 'Chats'}
-        subtitle={partner ? (partnerTyping ? 'typing…' : partner.is_online ? 'Online now' : 'Offline') : undefined}
+        subtitle={partner ? (!online ? 'You’re offline' : partnerTyping ? 'typing…' : partner.is_online ? 'Online now' : 'Offline') : undefined}
         showBack
         right={
           <div className="flex items-center gap-1">
@@ -190,6 +187,36 @@ export default function LoveNotes() {
           </div>
         }
       />
+
+      <AnimatePresence initial={false}>
+        {(!online || queuedCount > 0) && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden px-3"
+            role="status"
+          >
+            <div
+              className={cx(
+                'mb-1 flex items-center gap-2 rounded-2xl px-3 py-2 text-xs font-medium',
+                online
+                  ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                  : 'bg-amber-500/15 text-amber-800 dark:text-amber-200'
+              )}
+            >
+              {online ? <Spinner size={13} /> : <WifiOff size={14} className="shrink-0" />}
+              <span>
+                {online
+                  ? `Sending ${queuedCount} waiting message${queuedCount === 1 ? '' : 's'}…`
+                  : queuedCount > 0
+                    ? `You’re offline. ${queuedCount} message${queuedCount === 1 ? '' : 's'} will send when you’re back online.`
+                    : 'You’re offline. You can still read and write; messages send when you’re back online.'}
+              </span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div ref={listRef} className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-3 pt-1">
         {messages.length === 0 && (
@@ -245,7 +272,7 @@ export default function LoveNotes() {
                   dragSnapToOrigin
                   dragDirectionLock
                   onDragEnd={(_, info: PanInfo) => {
-                    if (info.offset.x > SWIPE_TO_REPLY_PX) startReply(m);
+                    if (info.offset.x > SWIPE_TO_REPLY_PX && !m.pending) startReply(m);
                   }}
                   className={cx('flex max-w-[78%] flex-col', mine ? 'items-end' : 'items-start')}
                 >
@@ -256,7 +283,7 @@ export default function LoveNotes() {
                     onPointerCancel={onPressEnd}
                     onContextMenu={(e) => {
                       e.preventDefault();
-                      setActionFor(m);
+                      if (!m.pending) setActionFor(m);
                     }}
                     onClick={onTap(m)}
                     className={cx(
@@ -343,15 +370,42 @@ export default function LoveNotes() {
                       </motion.button>
                     )}
                   </div>
-                  {!groupedWithNext ? (
+                  {!groupedWithNext || m.failed || !!m.pending !== !!next?.pending ? (
                     <div
                       className={cx(
                         'flex items-center gap-1 px-1.5 text-[11px] text-ink-500 dark:text-cream/40',
                         emoji ? 'mt-4' : 'mt-1'
                       )}
                     >
-                      <span>{formatTime(m.created_at)}</span>
-                      {mine && (m.seen_at ? <CheckCheck size={13} className="text-rose-400" /> : <Check size={13} />)}
+                      {m.failed ? (
+                        <span className="flex items-center gap-1.5 text-rose-600 dark:text-rose-300">
+                          <span>Not sent</span>
+                          <button
+                            type="button"
+                            onClick={() => retry(m.id)}
+                            className="flex items-center gap-0.5 font-semibold underline-offset-2 active:underline"
+                          >
+                            <RotateCw size={11} /> Retry
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => discard(m.id)}
+                            className="flex items-center gap-0.5 font-semibold"
+                            aria-label="Delete unsent message"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        </span>
+                      ) : m.pending ? (
+                        <span className="flex items-center gap-1">
+                          <Clock size={12} /> {online ? 'Sending…' : 'Waiting for internet'}
+                        </span>
+                      ) : (
+                        <>
+                          <span>{formatTime(m.created_at)}</span>
+                          {mine && (m.seen_at ? <CheckCheck size={13} className="text-rose-400" /> : <Check size={13} />)}
+                        </>
+                      )}
                     </div>
                   ) : (
                     emoji && <div className="h-3" />
