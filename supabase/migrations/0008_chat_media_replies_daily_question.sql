@@ -115,3 +115,7 @@ grant execute on function public.daily_answer_status(date) to authenticated;
 do $$ begin
   alter publication supabase_realtime add table public.daily_answers;
 exception when duplicate_object then null; end $$;
+
+-- Make the API notice the new columns right away (otherwise it can keep
+-- saying "column image_url not found" for a little while).
+notify pgrst, 'reload schema';
