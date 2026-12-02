@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { clearOfflineData, isNetworkError, isOnline, lsGet, lsSet } from '@/lib/offline';
 import type { AppUser, PartnerRole } from '@/types';
 
 interface AuthContextValue {
@@ -23,24 +24,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const fetchProfile = async (userId: string) => {
-    const { data } = await supabase.from('users').select('*').eq('id', userId).single();
-    setProfile((data as AppUser) ?? null);
+    const { data, error } = await supabase.from('users').select('*').eq('id', userId).single();
+    if (data) {
+      lsSet(`lovelink:profile:${userId}`, data);
+      setProfile(data as AppUser);
+    } else if (isNetworkError(error)) {
+      // Offline: open with the copy saved on this device.
+      setProfile(lsGet<AppUser>(`lovelink:profile:${userId}`));
+    } else {
+      setProfile(null);
+    }
   };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      if (data.session) fetchProfile(data.session.user.id).finally(() => setLoading(false));
+      let current = data.session;
+      // Offline with an expired token, Supabase can't refresh it yet; use the
+      // saved session so the app (and offline chat) still opens. It refreshes
+      // by itself once the connection is back.
+      if (!current && !isOnline()) current = storedSession();
+      setSession(current);
+      if (current) fetchProfile(current.user.id).finally(() => setLoading(false));
       else setLoading(false);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, newSession) => {
+      // Ignore a missing session caused by being offline; only a real sign-out clears it.
+      if (!newSession && event !== 'SIGNED_OUT' && !isOnline()) return;
       setSession(newSession);
       if (newSession) fetchProfile(newSession.user.id);
       else setProfile(null);
     });
 
-    return () => sub.subscription.unsubscribe();
+    // Opened offline? Refresh the profile once the connection is back.
+    const onOnline = () => {
+      supabase.auth.getSession().then(({ data }) => {
+        if (data.session) {
+          setSession(data.session);
+          fetchProfile(data.session.user.id);
+        }
+      });
+    };
+    window.addEventListener('online', onOnline);
+
+    return () => {
+      sub.subscription.unsubscribe();
+      window.removeEventListener('online', onOnline);
+    };
   }, []);
 
   // Mark presence online/offline based on tab visibility + lifecycle.
@@ -97,6 +127,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.from('users').update({ is_online: false }).eq('id', profile.id);
     }
     await supabase.auth.signOut();
+    // Don't leave chats saved on a shared device.
+    clearOfflineData();
   };
 
   const setRole = async (role: PartnerRole) => {
@@ -132,4 +164,21 @@ export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;
+}
+
+/** The session Supabase saved in localStorage (used only while offline). */
+function storedSession(): Session | null {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && /^sb-.+-auth-token$/.test(key)) {
+        const parsed = JSON.parse(localStorage.getItem(key) ?? 'null');
+        const session = (parsed?.currentSession ?? parsed) as Session | null;
+        if (session?.user?.id) return session;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
 }

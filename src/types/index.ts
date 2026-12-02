@@ -40,6 +40,10 @@ export interface LoveNote {
   reaction: string | null;
   /** Photo sent in chat (migration 0008). */
   image_url?: string | null;
+  /** Client-only: written offline (or still sending), waiting in the outbox. */
+  pending?: boolean;
+  /** Client-only: the server refused it; shown with a Retry button. */
+  failed?: string | null;
   /** The message this one replies to (migration 0008). */
   reply_to_id?: string | null;
   created_at: string;

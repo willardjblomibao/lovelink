@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/context/AuthContext';
+import { isNetworkError, lsGet, lsSet } from '@/lib/offline';
 import type { AppUser, Couple, PartnerRole } from '@/types';
 
 interface CoupleContextValue {
@@ -33,21 +34,31 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
       setLoadedFor(profile ? null : undefined);
       return;
     }
-    const { data: coupleData } = await supabase
+    const { data: coupleData, error: coupleError } = await supabase
       .from('couples')
       .select('*')
       .eq('id', profile.couple_id)
       .single();
 
-    if (coupleData) {
+    const cacheKey = `lovelink:couple:${profile.id}`;
+    if (!coupleData && isNetworkError(coupleError)) {
+      // Offline: open with the copy saved on this device.
+      const cached = lsGet<{ couple: Couple; partner: AppUser | null }>(cacheKey);
+      if (cached?.couple?.id === profile.couple_id) {
+        setCouple(cached.couple);
+        setPartner(cached.partner ? { ...cached.partner, is_online: false } : null);
+      }
+    } else if (coupleData) {
       setCouple(coupleData as Couple);
       const partnerId =
         coupleData.boyfriend_id === profile.id ? coupleData.girlfriend_id : coupleData.boyfriend_id;
       if (partnerId) {
         const { data: partnerData } = await supabase.from('users').select('*').eq('id', partnerId).single();
         setPartner((partnerData as AppUser) ?? null);
+        lsSet(cacheKey, { couple: coupleData, partner: partnerData ?? null });
       } else {
         setPartner(null);
+        lsSet(cacheKey, { couple: coupleData, partner: null });
       }
     }
     setLoading(false);
@@ -57,6 +68,14 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setLoading(true);
     loadCouple();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profile?.couple_id, profile?.id]);
+
+  // Opened offline? Refresh once the connection is back.
+  useEffect(() => {
+    const onOnline = () => loadCouple();
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.couple_id, profile?.id]);
 
