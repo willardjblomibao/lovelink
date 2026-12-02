@@ -181,7 +181,7 @@ subscriptions scoped per couple, so both phones update within milliseconds of ea
 
 - **One map for both of you**: avatar pins, a precision circle, a line between you, the
   distance ("11 km apart", or "Together 💞"), and Both / You / Partner focus buttons.
-  Map tiles: © OpenStreetMap contributors, © CARTO (free, no API key, dark mode included).
+  Map: OpenStreetMap (free, no API key or account needed; dark mode included).
 - **"Where's …?" with an answer**: after you ask, you see *Asking…*, then *shared* or
   *not now*. If they haven't opened the app, you're told they'll see it later (30 min).
 - **Answer from any screen**: when your partner asks, a pop-up offers *Share* or *Not now*,

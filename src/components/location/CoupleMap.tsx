@@ -13,14 +13,11 @@ export interface MapPerson {
   live: boolean;
 }
 
-// Free basemaps by CARTO on OpenStreetMap data, with a dark version.
-const TILES = {
-  light:
-    "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-  dark: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
-};
+// OpenStreetMap's own tiles: free, no API key, no account. Dark mode darkens
+// the same tiles with a CSS filter (see .ll-map-dark in index.css).
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>';
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 
 function escapeHtml(s: string) {
   return s.replace(
@@ -61,7 +58,6 @@ export function CoupleMap({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
-  const tiles = useRef<L.TileLayer | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const framed = useRef(false);
   const { theme } = useTheme();
@@ -76,24 +72,16 @@ export function CoupleMap({
       zoom: 5,
     });
     map.current.attributionControl.setPrefix(false);
+    // Tiles are added once; dark mode is a CSS filter, so no reload.
+    L.tileLayer(TILE_URL, { attribution: ATTRIBUTION, maxZoom: 19 }).addTo(map.current);
     layer.current = L.layerGroup().addTo(map.current);
     return () => {
       map.current?.remove();
       map.current = null;
+      framed.current = false;
     };
   }, []);
 
-  // Light / dark tiles.
-  useEffect(() => {
-    if (!map.current) return;
-    tiles.current?.remove();
-    tiles.current = L.tileLayer(TILES[theme], {
-      attribution: ATTRIBUTION,
-      subdomains: "abcd",
-      maxZoom: 19,
-      detectRetina: true,
-    }).addTo(map.current);
-  }, [theme]);
 
   // Pins, accuracy circles, the line between you, and framing.
   const signature = people
@@ -165,7 +153,7 @@ export function CoupleMap({
   return (
     <div
       ref={el}
-      className="h-full w-full"
+      className={`h-full w-full ${theme === "dark" ? "ll-map-dark" : ""}`}
       aria-label="Map of where you both are"
       role="img"
     />
