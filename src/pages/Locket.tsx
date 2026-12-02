@@ -61,7 +61,7 @@ export default function Locket() {
   const isFromPartner = latest && latest.sender_id !== profile?.id;
 
   return (
-    <div className="flex min-h-screen flex-col bg-cream dark:bg-charcoal">
+    <div className="flex min-h-screen flex-col aurora">
       <TopBar title="Locket" showBack right={<span />} />
 
       <div className="flex flex-1 flex-col items-center justify-center px-8 text-center">

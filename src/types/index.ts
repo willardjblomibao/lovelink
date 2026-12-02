@@ -34,8 +34,23 @@ export interface LoveNote {
   content: string;
   delivered_at: string | null;
   seen_at: string | null;
+  /** An emoji ("❤️", "😂", …). Older rows may hold 'heart'. */
   reaction: string | null;
+  /** Photo sent in chat (migration 0008). */
+  image_url?: string | null;
+  /** The message this one replies to (migration 0008). */
+  reply_to_id?: string | null;
   created_at: string;
+}
+
+export interface DailyAnswer {
+  id: string;
+  couple_id: string;
+  user_id: string;
+  question_date: string;
+  answer: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface TypingStatus {

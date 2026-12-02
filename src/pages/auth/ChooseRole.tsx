@@ -23,7 +23,7 @@ export default function ChooseRole() {
   };
 
   return (
-    <div className="flex h-screen flex-col justify-center bg-cream px-6 dark:bg-charcoal">
+    <div className="flex h-screen flex-col justify-center aurora px-6">
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}

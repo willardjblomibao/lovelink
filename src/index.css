@@ -71,6 +71,27 @@
       dark:placeholder:text-cream/40 dark:focus:ring-rose-500/10;
   }
 
+  /* Soft "aurora" background: blurred rose, peach and lilac light on cream
+     (deep plum and wine on charcoal in dark mode). Fixed so it doesn't scroll. */
+  .aurora {
+    background-color: theme('colors.cream.DEFAULT');
+    background-image:
+      radial-gradient(60% 45% at 0% 0%, rgba(244, 166, 189, 0.55), transparent 70%),
+      radial-gradient(50% 40% at 100% 8%, rgba(255, 196, 160, 0.45), transparent 70%),
+      radial-gradient(55% 45% at 85% 100%, rgba(200, 176, 255, 0.35), transparent 70%),
+      radial-gradient(45% 35% at 10% 90%, rgba(255, 214, 224, 0.5), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  html.dark .aurora {
+    background-color: theme('colors.charcoal.DEFAULT');
+    background-image:
+      radial-gradient(60% 45% at 0% 0%, rgba(194, 79, 107, 0.32), transparent 70%),
+      radial-gradient(50% 40% at 100% 8%, rgba(160, 90, 60, 0.22), transparent 70%),
+      radial-gradient(55% 45% at 85% 100%, rgba(110, 80, 190, 0.25), transparent 70%),
+      radial-gradient(45% 35% at 10% 90%, rgba(150, 60, 90, 0.22), transparent 70%);
+  }
+
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom);
   }

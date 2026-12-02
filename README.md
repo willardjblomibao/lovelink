@@ -21,11 +21,14 @@ as a PWA on both partners' phones.
 1. Create a new Supabase project.
 2. Open **SQL Editor** and run, in order:
    `0001_init.sql` → `0002_mood_dedupe_and_editing.sql` → `0003_locations.sql` →
-   `0004_location_labels.sql` → `0005_custom_moods.sql` → `0006_calls.sql`. The first creates
-   the full schema; the second adds a per-day unique constraint on moods (cleaning up any
-   pre-existing duplicates first); the third adds partner location sharing; the fourth adds a
-   human-readable place name column; the fifth allows custom mood text/emoji; the sixth adds
-   voice/video calling. Migration 1 creates:
+   `0004_location_labels.sql` → `0005_custom_moods.sql` → `0006_calls.sql` →
+   `0007_location_requests_and_autoshare.sql` → `0008_chat_media_replies_daily_question.sql`.
+   The first creates the full schema; the second adds a per-day unique constraint on moods
+   (cleaning up any pre-existing duplicates first); the third adds partner location sharing;
+   the fourth adds a human-readable place name column; the fifth allows custom mood text/emoji;
+   the sixth adds voice/video calling; the seventh adds "locate" requests and opt-in
+   auto-share; the eighth adds photos, replies and emoji reactions in chat, plus the Daily
+   Question. Migration 1 creates:
    - Tables: `users`, `couples`, `messages`, `typing_status`, `memories`, `events`, `moods`,
      `bucket_list`, `locket_photos`, `surprises`, `study_sessions`, `study_tasks`
    - RPC functions `create_couple` / `join_couple` for invite-code linking
@@ -170,6 +173,22 @@ subscriptions scoped per couple, so both phones update within milliseconds of ea
   - This is the one feature in this app I could not end-to-end test on real devices myself
     (no camera/mic in this sandbox) — please test thoroughly on both your phones, especially
     on the exact networks you'll actually use it on.
+
+## What's new — chats, living Home & Daily Question
+
+**Run `0008_chat_media_replies_daily_question.sql`** in the SQL Editor (after 0007) before
+deploying this version.
+
+- **Photos in chat** — tap the image button to send a photo; tap a photo to view it full-screen.
+- **Replies** — swipe a message right (or long-press → Reply) to quote it in your answer.
+- **Reactions** — long-press (or double-tap for ❤️) to react with ❤️ 😂 😮 😢 👍 🔥.
+- **Chat look** — messages grouped by day, "Today/Yesterday" separators, new input bar.
+- **Living Home** — your partner's mood, a countdown to your next date from the calendar,
+  "On this day" memories from past months/years, and the Daily Question.
+- **Daily Question** — one fun question a day for both of you. Your partner's answer stays
+  hidden until you answer too (enforced by the database, not just the screen).
+- **Fresh look** — soft aurora backgrounds, frosted cards, and a new bottom bar with a raised
+  heart button that sends "thinking of you" from any screen.
 
 ## Notes & next steps
 

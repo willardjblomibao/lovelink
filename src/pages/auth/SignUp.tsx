@@ -29,7 +29,7 @@ export default function SignUp() {
 
   if (sent) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-cream px-6 text-center dark:bg-charcoal">
+      <div className="flex h-screen flex-col items-center justify-center gap-4 aurora px-6 text-center">
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-rose-100 text-rose-500 dark:bg-rose-500/10">
           <Mail size={28} />
         </span>
@@ -45,7 +45,7 @@ export default function SignUp() {
   }
 
   return (
-    <div className="flex h-screen flex-col bg-cream dark:bg-charcoal">
+    <div className="flex h-screen flex-col aurora">
       <TopBar title="Create your account" showBack right={<span />} />
       <div className="flex flex-1 flex-col justify-center px-6">
         <motion.form

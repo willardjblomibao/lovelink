@@ -19,12 +19,18 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
   const [couple, setCouple] = useState<Couple | null>(null);
   const [partner, setPartner] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
+  // Which couple_id the current `couple` state was loaded for. Until it matches
+  // the profile's couple_id we're still loading — this closes the gap right
+  // after sign-in where the profile has arrived but the couple fetch hasn't
+  // started yet, which used to bounce linked users to /link-partner.
+  const [loadedFor, setLoadedFor] = useState<string | null | undefined>(undefined);
 
   const loadCouple = async () => {
     if (!profile?.couple_id) {
       setCouple(null);
       setPartner(null);
       setLoading(false);
+      setLoadedFor(profile ? null : undefined);
       return;
     }
     const { data: coupleData } = await supabase
@@ -45,6 +51,7 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
       }
     }
     setLoading(false);
+    setLoadedFor(profile.couple_id);
   };
 
   useEffect(() => {
@@ -95,7 +102,16 @@ export function CoupleProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <CoupleContext.Provider value={{ couple, partner, loading, createInvite, joinWithCode, refresh: loadCouple }}>
+    <CoupleContext.Provider
+      value={{
+        couple,
+        partner,
+        loading: loading || (!!profile && loadedFor !== (profile.couple_id ?? null)),
+        createInvite,
+        joinWithCode,
+        refresh: loadCouple
+      }}
+    >
       {children}
     </CoupleContext.Provider>
   );

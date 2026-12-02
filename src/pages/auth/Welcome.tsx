@@ -8,7 +8,7 @@ export default function Welcome() {
   const navigate = useNavigate();
 
   return (
-    <div className="relative flex h-screen flex-col justify-between overflow-hidden bg-gradient-to-b from-blush via-cream to-cream px-6 pb-10 pt-16 dark:from-charcoal-100 dark:via-charcoal dark:to-charcoal">
+    <div className="relative flex h-screen flex-col justify-between overflow-hidden aurora px-6 pb-10 pt-16">
       <FloatingHearts count={8} />
 
       <div className="relative z-10 flex flex-col items-center text-center">

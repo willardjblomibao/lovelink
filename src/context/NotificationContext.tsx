@@ -60,14 +60,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           const toast: ToastItem = {
             id: Date.now(),
             title: partner?.display_name ?? 'New message',
-            body: msg.content
+            body: msg.content || (msg.image_url ? '📷 Photo' : '')
           };
           setToasts((t) => [...t, toast]);
           setTimeout(() => setToasts((t) => t.filter((x) => x.id !== toast.id)), 4500);
 
           if (permission === 'granted' && document.hidden) {
             new Notification(partner?.display_name ?? 'Your partner', {
-              body: msg.content,
+              body: msg.content || (msg.image_url ? '📷 Photo' : ''),
               icon: '/icons/icon-192.png'
             });
           }

@@ -44,7 +44,12 @@ export function useMessages(coupleId: string | null, myId: string | null) {
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `couple_id=eq.${coupleId}` },
-        (payload) => setMessages((prev) => [...prev, payload.new as LoveNote])
+        (payload) =>
+          setMessages((prev) => {
+            const row = payload.new as LoveNote;
+            // Ignore an event we've already applied (e.g. a reconnect replay).
+            return prev.some((m) => m.id === row.id) ? prev : [...prev, row];
+          })
       )
       .on(
         'postgres_changes',
@@ -59,26 +64,59 @@ export function useMessages(coupleId: string | null, myId: string | null) {
     };
   }, [coupleId]);
 
-  const sendMessage = async (content: string) => {
-    if (!coupleId || !myId || !content.trim()) return { error: 'Nothing to send.' };
-    const { error } = await supabase.from('messages').insert({
+  const sendMessage = async (
+    content: string,
+    opts: { imageUrl?: string | null; replyToId?: string | null } = {}
+  ) => {
+    const text = content.trim();
+    if (!coupleId || !myId || (!text && !opts.imageUrl)) return { error: 'Nothing to send.' };
+    const row: Record<string, unknown> = {
       couple_id: coupleId,
       sender_id: myId,
-      content: content.trim(),
+      content: text,
       delivered_at: new Date().toISOString()
-    });
+    };
+    // Only send the new columns when used, so plain text keeps working
+    // even before migration 0008 has been run.
+    if (opts.imageUrl) row.image_url = opts.imageUrl;
+    if (opts.replyToId) row.reply_to_id = opts.replyToId;
+    const { error } = await supabase.from('messages').insert(row);
     if (error) {
       console.error('LoveLink: failed to send message', error);
-      return { error: error.message };
+      const missing = /image_url|reply_to_id/.test(error.message);
+      return {
+        error: missing ? 'Photos and replies need the latest database update (migration 0008).' : error.message
+      };
     }
     return { error: null };
   };
 
-  const react = async (messageId: string, emoji: string) => {
-    await supabase.from('messages').update({ reaction: emoji }).eq('id', messageId);
+  /** Uploads a photo for chat and returns its public URL. */
+  const uploadImage = async (file: File) => {
+    if (!coupleId) return { url: null, error: 'Not linked yet.' };
+    if (!file.type.startsWith('image/')) return { url: null, error: 'Please choose a photo.' };
+    if (file.size > 15 * 1024 * 1024) return { url: null, error: 'That photo is over 15 MB.' };
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+    const path = `${coupleId}/${crypto.randomUUID()}.${ext}`;
+    const { error } = await supabase.storage.from('chat').upload(path, file, { contentType: file.type });
+    if (error) {
+      console.error('LoveLink: chat photo upload failed', error);
+      return { url: null, error: /bucket/i.test(error.message) ? 'Photo sharing needs migration 0008.' : error.message };
+    }
+    const { data } = supabase.storage.from('chat').getPublicUrl(path);
+    return { url: data.publicUrl, error: null };
   };
 
-  return { messages, loading, sendMessage, react };
+  /** Sets your reaction on a message; reacting with the same emoji again removes it. */
+  const react = async (messageId: string, emoji: string) => {
+    const current = messages.find((m) => m.id === messageId)?.reaction;
+    const normalized = current === 'heart' ? '❤️' : current;
+    const next = normalized === emoji ? null : emoji;
+    setMessages((prev) => prev.map((m) => (m.id === messageId ? { ...m, reaction: next } : m)));
+    await supabase.from('messages').update({ reaction: next }).eq('id', messageId);
+  };
+
+  return { messages, loading, sendMessage, uploadImage, react };
 }
 
 export function useTypingIndicator(coupleId: string | null, myId: string | null) {

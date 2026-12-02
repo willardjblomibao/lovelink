@@ -25,7 +25,7 @@ export default function Login() {
   };
 
   return (
-    <div className="flex h-screen flex-col bg-cream dark:bg-charcoal">
+    <div className="flex h-screen flex-col aurora">
       <TopBar title="Welcome back" showBack right={<span />} />
       <div className="flex flex-1 flex-col justify-center px-6">
         <motion.form

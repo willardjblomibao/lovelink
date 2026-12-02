@@ -62,7 +62,7 @@ export default function LinkPartner() {
 
   if (justConnected || (couple?.boyfriend_id && couple?.girlfriend_id)) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-cream px-6 text-center dark:bg-charcoal">
+      <div className="flex h-screen flex-col items-center justify-center gap-4 aurora px-6 text-center">
         <Confetti show />
         <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 200 }}>
           <Heart size={56} className="fill-rose-500 text-rose-500" />
@@ -76,7 +76,7 @@ export default function LinkPartner() {
   }
 
   return (
-    <div className="flex h-screen flex-col justify-center bg-cream px-6 dark:bg-charcoal">
+    <div className="flex h-screen flex-col justify-center aurora px-6">
       <AnimatePresence mode="wait">
         {mode === 'choice' && (
           <motion.div
